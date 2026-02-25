@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Campus Suggestion Box</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+        }
+        .admin-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        .suggestion-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+        .suggestion-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .user-info {
+            font-weight: bold;
+            color: #333;
+        }
+        .suggestion-content {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            border-left: 3px solid #28a745;
+        }
+        .response-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+        .existing-response {
+            background: #e8f5e8;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            border-left: 3px solid #28a745;
+        }
+        .response-form textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .no-suggestions {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <div class="admin-nav">
+            <div>
+                <h1>🛡️ Admin Dashboard</h1>
+                <p>Welcome, {{ admin_username }}</p>
+            </div>
+            <div>
+                <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ suggestions|length }}</div>
+                <div>Total Suggestions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ suggestions|selectattr('admin_response')|list|length }}</div>
+                <div>Responded</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ suggestions|rejectattr('admin_response')|list|length }}</div>
+                <div>Pending Response</div>
+            </div>
+        </div>
+
+        {% if suggestions %}
+            {% for suggestion in suggestions %}
+            <div class="suggestion-card">
+                <div class="suggestion-meta">
+                    <div class="user-info">
+                        👤 {{ suggestion.username }} ({{ suggestion.email }})
+                    </div>
+                    <div>
+                        📅 {{ suggestion.created_at }}
+                        {% if suggestion.updated_at != suggestion.created_at %}
+                            (Updated: {{ suggestion.updated_at }})
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="suggestion-content">
+                    <strong>Suggestion:</strong><br>
+                    {{ suggestion.content }}
+                </div>
+
+                <div class="response-section">
+                    {% if suggestion.admin_response %}
+                        <div class="existing-response">
+                            <strong>✅ Admin Response ({{ suggestion.response_date }}):</strong><br>
+                            {{ suggestion.admin_response }}
+                        </div>
+                        <form method="POST" action="{{ url_for('admin_respond', suggestion_id=suggestion.id) }}" class="response-form">
+                            <textarea name="response" placeholder="Update response...">{{ suggestion.admin_response }}</textarea>
+                            <button type="submit" class="btn btn-primary">Update Response</button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('admin_respond', suggestion_id=suggestion.id) }}" class="response-form">
+                            <textarea name="response" placeholder="Write your response to this suggestion..." required></textarea>
+                            <button type="submit" class="btn btn-primary">Send Response</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-suggestions">
+                <h3>📝 No suggestions yet</h3>
+                <p>When users submit suggestions, they will appear here for your review and response.</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

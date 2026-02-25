@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Encrypted Campus Suggestion Box{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>🔒 Encrypted Campus Suggestion Box</h1>
+    <div class="user-info">
+        <span class="username">Welcome, {{ username }}!</span>
+        <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-small">Logout</a>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="card">
+    <h2>Create New Suggestion</h2>
+    <form method="POST" action="{{ url_for('create_suggestion') }}">
+        <div class="form-group">
+            <label for="content">Your Suggestion</label>
+            <textarea id="content" name="content" placeholder="Enter your campus suggestion here..." required></textarea>
+            <small style="color: #6c757d; font-size: 12px;">Your suggestion will be encrypted before storage</small>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Suggestion</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>My Suggestions</h2>
+    
+    {% if suggestions %}
+        <div class="suggestions-list">
+            {% for suggestion in suggestions %}
+            <div class="suggestion-item">
+                <div class="suggestion-content">{{ suggestion.content }}</div>
+                
+                {% if suggestion.admin_response %}
+                <div class="admin-response">
+                    <strong>📋 Admin Response:</strong>
+                    <div class="response-content">{{ suggestion.admin_response }}</div>
+                    <small class="response-date">Responded on: {{ suggestion.response_date }}</small>
+                </div>
+                {% endif %}
+                
+                <div class="suggestion-meta">
+                    <div class="suggestion-date">
+                        Created: {{ suggestion.created_at }}<br>
+                        {% if suggestion.updated_at != suggestion.created_at %}
+                        Updated: {{ suggestion.updated_at }}
+                        {% endif %}
+                    </div>
+                    <div class="suggestion-actions">
+                        <button type="button" class="btn btn-success btn-small" onclick="editSuggestion({{ suggestion.id }})" data-content="{{ suggestion.content|e }}">Edit</button>
+                        <form method="POST" action="{{ url_for('delete_suggestion', suggestion_id=suggestion.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this suggestion?');">
+                            <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No suggestions yet</h3>
+            <p>Create your first suggestion above!</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function editSuggestion(id) {
+    const button = event.target;
+    const currentContent = button.getAttribute('data-content');
+    const newContent = prompt('Edit your suggestion:', currentContent);
+    
+    if (newContent !== null && newContent.trim() !== '') {
+        // Create a form and submit it
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/suggestions/' + id + '/update';
+        
+        const contentInput = document.createElement('input');
+        contentInput.type = 'hidden';
+        contentInput.name = 'content';
+        contentInput.value = newContent.trim();
+        
+        form.appendChild(contentInput);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}
+
